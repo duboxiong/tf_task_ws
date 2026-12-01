@@ -20,8 +20,8 @@ tf_task_ws/
 │   └── launch/
 │       ├── static_demo.launch.py        # 第 1 题 + 第 3 题，一条命令跑完
 │       └── turtle_demo.launch.py        # 第 2 题：turtlesim + 动态广播器
-├── README.md
-└── SUBMIT.md                            # 提交前自检清单
+├── screenshots/                         # 三张运行截图 + 说明
+└── README.md
 ```
 
 ---
@@ -222,4 +222,4 @@ buffer_->lookupTransform(target_frame, source_frame, time)
 - 第 3 题的 `lookupTransform(target, source)` 参数顺序（见 §3，附写反后的错误数值对照）；
 - 第 2 题动态边必须每帧刷新时间戳，而第 1 题静态边只发一次。
 
-提交前请按 [SUBMIT.md](SUBMIT.md) 打勾，并补三张本机截图（静态 `tf2_echo`、动态 `tf2_echo` + RViz、监听器每 1 s 输出）。
+提交前三张运行截图已经放在 `screenshots/` 里（静态 `tf2_echo`、按方向键前后的动态 `tf2_echo`、监听器每 1 s 的输出），说明见 [screenshots/README.md](screenshots/README.md)。
