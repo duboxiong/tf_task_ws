@@ -1,0 +1,27 @@
+﻿<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>tf_task</name>
+  <version>1.0.0</version>
+  <description>TF 树作业：静态广播、动态广播、监听查询三个节点（ROS 2 Humble / Foxy）</description>
+  <maintainer email="student@example.com">student</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- 运行时与编译时都要用到的依赖 -->
+  <depend>rclcpp</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>geometry_msgs</depend>
+
+  <!-- 第 2 题订阅 /turtle1/pose 需要 turtlesim 的 C++ 消息头 -->
+  <depend>turtlesim</depend>
+
+  <!-- launch 文件用的依赖 -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>tf2_tools</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
