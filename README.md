@@ -1,4 +1,4 @@
-# ROS 2 TF 树作业（静态 / 动态 / 监听）
+﻿# ROS 2 TF 树作业（静态 / 动态 / 监听）
 
 一个工作空间一个功能包 `tf_task`，里面三个可执行文件，正好对应作业的三道题：
 
@@ -13,10 +13,17 @@ tf_task_ws/
 ├── src/tf_task/
 │   ├── CMakeLists.txt
 │   ├── package.xml
-│   ├── src/
-│   │   ├── static_tf_broadcaster.cpp    # 第 1 题
-│   │   ├── dynamic_tf_broadcaster.cpp   # 第 2 题
-│   │   └── tf_listener.cpp              # 第 3 题
+│   ├── include/tf_task/                  # 只放声明，给外部复用
+│   │   ├── static_tf_broadcaster.hpp
+│   │   ├── dynamic_tf_broadcaster.hpp
+│   │   └── tf_listener.hpp
+│   ├── src/                              # 实现 + 三个只有 main() 的入口
+│   │   ├── static_tf_broadcaster.cpp          # 类实现（编进 libtf_task_nodes.so）
+│   │   ├── static_tf_broadcaster_main.cpp     # 只有 int main()
+│   │   ├── dynamic_tf_broadcaster.cpp
+│   │   ├── dynamic_tf_broadcaster_main.cpp
+│   │   ├── tf_listener.cpp
+│   │   └── tf_listener_main.cpp
 │   └── launch/
 │       ├── static_demo.launch.py        # 第 1 题 + 第 3 题，一条命令跑完
 │       └── turtle_demo.launch.py        # 第 2 题：turtlesim + 动态广播器
@@ -46,6 +53,61 @@ ros2 pkg executables tf_task
 # dynamic_tf_broadcaster
 # tf_listener
 ```
+
+---
+
+## 0.1 为什么拆成「头文件 / 实现 / main」
+
+| 文件 | 职责 | 谁会用 |
+|---|---|---|
+| `include/tf_task/*.hpp` | 类的声明 + 参数说明 | 别的包、单元测试 |
+| `src/*.cpp` | 实现（不含 `main`），编成 `libtf_task_nodes.so` | 本包的可执行文件、外部项目 |
+| `src/*_main.cpp` | 只有 `int main()` | 生成 `ros2 run` 的三个可执行文件 |
+
+这样拆的三个好处：
+
+1. **能复用**：复杂项目里经常要在同一个进程里跑多个节点，或者把某个节点当工具类调，
+   `#include "tf_task/tf_listener.hpp"` 就能拿到 `tf_task::TfListener`，不用抄源码；
+2. **能测**：`TfListener::try_lookup()`、`StaticTfBroadcaster::transform()`、
+   `DynamicTfBroadcaster::publish_pose()` 都是公开方法，不启进程也能验证；
+3. **能组合**：三个类的构造函数签名都是 `explicit X(const rclcpp::NodeOptions &)`，
+   满足 `rclcpp_components` 的要求，想改成组合节点只差两行注册。
+
+### 在别的包里复用
+
+```cmake
+find_package(tf_task REQUIRED)
+target_link_libraries(my_node PRIVATE tf_task::tf_task_nodes)
+```
+
+```cpp
+#include "tf_task/tf_listener.hpp"
+
+auto listener = std::make_shared<tf_task::TfListener>();
+// 也可以只借它的查询能力，自己决定什么时候查、查到之后干什么
+geometry_msgs::msg::TransformStamped tf;
+if (listener->try_lookup(tf)) {
+  // ...
+}
+```
+
+> 想把三个节点做成**组合节点**（多个节点同进程、可零拷贝）：在 `CMakeLists.txt` 里
+> `find_package(rclcpp_components REQUIRED)`、
+> `rclcpp_components_register_nodes(tf_task_nodes "tf_task::TfListener")`，
+> 并在对应的源文件末尾加 `RCLCPP_COMPONENTS_REGISTER_NODE(tf_task::TfListener)` 即可。
+> 类的构造函数已经按这个要求写了，不用改。
+
+### 参数一览（`--ros-args -p 名字:=值` 覆盖）
+
+| 节点 | 参数 | 默认值 |
+|---|---|---|
+| `static_tf_broadcaster` | `x` / `y` / `z` | 0.35 / 0.0 / 0.18 |
+|  | `roll` / `pitch` / `yaw`（弧度） | 0.0 / 0.174533 / 0.0 |
+|  | `parent_frame` / `child_frame` | base_link / laser |
+| `dynamic_tf_broadcaster` | `parent_frame` / `child_frame` | world / turtle1 |
+|  | `pose_topic` | /turtle1/pose |
+| `tf_listener` | `target_frame` / `source_frame` | base_link / laser |
+|  | `print_period_ms` | 1000 |
 
 ---
 
